@@ -141,7 +141,7 @@ const PillNav = ({
   items = DEFAULT_ITEMS,
   activeHref,
   defaultActiveIndex = 0,
-  onItemClick,
+  onItemClick = undefined,
   linkComponent: LinkComponent = 'a',
   theme = 'dark',
   layout = 'split',
@@ -150,18 +150,18 @@ const PillNav = ({
   itemStyle = 'pill',
   hoverEffect = 'fill',
   indicator = 'dot',
-  highlightColor,
-  highlightTextColor,
-  barColor,
-  textColor,
+  highlightColor = undefined,
+  highlightTextColor = undefined,
+  barColor = undefined,
+  textColor = undefined,
   bounce = 0.3,
   stretch = 0.5,
   intro = true,
   collapse = 'auto',
-  onMenuToggle,
+  onMenuToggle = undefined,
   ariaLabel = 'Main',
   className = '',
-  style
+  style = undefined
 }) => {
   const panelId = useId();
   const rootRef = useRef(null);
