@@ -50,12 +50,12 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: site.name, url: `https://${site.domain}` }],
   openGraph: {
-    title: "Belxy Rojas — Intertwined Systems",
+    title: "Belxy Rojas — Systems Engineer",
     description:
       "Frontend, backend, infrastructure, and security connected as one system.",
     url: "https://bkrojas.dev",
     siteName: site.domain,
-    locale: "en_US",
+    locale: "es_ES",
     type: "website",
   },
   twitter: {
@@ -69,8 +69,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${geistPixel.variable} dark h-full antialiased`}
+      lang="es"
+      className={`${geistSans.variable} ${geistMono.variable} ${geistPixel.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full bg-bg font-sans text-ink antialiased">

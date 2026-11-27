@@ -18,6 +18,19 @@ const HeroCanvas = dynamic(
   { ssr: false, loading: () => null },
 );
 
+function layerMotion(offset: number, reduced: boolean) {
+  const onstage = Math.abs(offset) <= 1;
+  return {
+    opacity: onstage ? 1 : 0,
+    transform: reduced ? "none" : `translate3d(0, ${offset * 100}%, 0)`,
+    transition: reduced
+      ? "opacity 160ms linear"
+      : onstage
+        ? "transform 720ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms linear"
+        : "none",
+  };
+}
+
 function scrollHeroToLayer(index: number) {
   const el = document.getElementById("home");
   if (!el) return;
@@ -119,6 +132,7 @@ export function Hero() {
   const copyRef = useRef<HTMLDivElement>(null);
   const [showCanvas, setShowCanvas] = useState(false);
   const [lite, setLite] = useState(true);
+  const [reduced, setReduced] = useState(false);
   const [progress, setProgress] = useState(0);
 
   const isDark = resolvedTheme !== "light";
@@ -129,14 +143,15 @@ export function Hero() {
     const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const sync = () => {
-      const reduced = reducedMq.matches;
+      const prefersReduced = reducedMq.matches;
+      setReduced(prefersReduced);
       setShowCanvas(desktop.matches);
       setLite(
         !desktop.matches ||
           (navigator.hardwareConcurrency ?? 8) <= 4 ||
-          reduced,
+          prefersReduced,
       );
-      motionStore.reducedMotion = reduced;
+      motionStore.reducedMotion = prefersReduced;
     };
 
     sync();
@@ -228,29 +243,45 @@ export function Hero() {
               <span className="h-px w-6 shrink-0 bg-gradient-to-r from-violet to-pop sm:w-8" />
               {t.hero.kicker}
             </p>
-            <h1
-              className={cn(
-                "display max-w-[11ch] font-semibold tracking-tight text-ink text-[clamp(2.35rem,9vw,7.5rem)]",
-                locale === "es" ? "leading-[1.08]" : "leading-[0.96] sm:leading-[0.92]",
-              )}
-            >
-              {t.hero.line1}
-              <span className="mt-1 block max-w-full bg-gradient-to-r from-lime via-violet to-pop bg-clip-text pr-[0.12em] pb-[0.08em] text-transparent">
-                {t.hero.line2}
-              </span>
+            <h1 className="sr-only">
+              {t.hero.headlines[systemLayers[activeIndex]].line1}{" "}
+              {t.hero.headlines[systemLayers[activeIndex]].line2}
             </h1>
-
-            <div className="relative mt-6 min-h-[11.5rem] max-w-xl sm:mt-7 sm:min-h-[10.5rem]">
+            <div className="grid overflow-hidden" aria-hidden="true">
               {systemLayers.map((layer, index) => {
                 const offset = index - activeIndex;
-                const visible = index === activeIndex;
+                return (
+                  <p
+                    key={layer}
+                    className={cn(
+                      "display col-start-1 row-start-1 max-w-[12ch] font-semibold tracking-tight text-ink text-[clamp(2.35rem,9vw,7.5rem)]",
+                      locale === "es" ? "leading-[1.08]" : "leading-[0.96] sm:leading-[0.92]",
+                    )}
+                    style={layerMotion(offset, reduced)}
+                  >
+                    {t.hero.headlines[layer].line1}
+                    <span className="mt-1 block max-w-full bg-gradient-to-r from-lime via-violet to-pop bg-clip-text pr-[0.12em] pb-[0.08em] text-transparent">
+                      {t.hero.headlines[layer].line2}
+                    </span>
+                  </p>
+                );
+              })}
+            </div>
+
+            <div
+              aria-live="polite"
+              className="relative mt-6 h-[13.25rem] max-w-xl overflow-hidden sm:mt-7 sm:h-[10.25rem]"
+            >
+              {systemLayers.map((layer, index) => {
+                const offset = index - activeIndex;
+                const visible = offset === 0;
                 return (
                   <div
                     key={layer}
-                    className="absolute inset-x-0 top-0 transition-[opacity,transform] duration-500 ease-out"
+                    aria-hidden={!visible}
+                    className="absolute inset-x-0 top-0 h-full"
                     style={{
-                      opacity: visible ? 1 : 0,
-                      transform: `translate3d(0, ${offset * 28}px, 0)`,
+                      ...layerMotion(offset, reduced),
                       pointerEvents: visible ? "auto" : "none",
                     }}
                   >
@@ -261,10 +292,18 @@ export function Hero() {
                       {t.hero.layerStories[layer]}
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {layerSkills[layer].map((skill) => (
+                      {layerSkills[layer].map((skill, skillIndex) => (
                         <span
                           key={skill}
                           className="rounded-full border border-line bg-bg-elevated/70 px-2.5 py-1 font-mono text-[10px] text-muted"
+                          style={{
+                            opacity: visible ? 1 : 0,
+                            transform:
+                              visible || reduced ? "translate3d(0, 0, 0)" : "translate3d(0, 12px, 0)",
+                            transition: reduced
+                              ? "none"
+                              : `opacity 420ms cubic-bezier(0.16, 1, 0.3, 1) ${visible ? 160 + skillIndex * 50 : 0}ms, transform 420ms cubic-bezier(0.16, 1, 0.3, 1) ${visible ? 160 + skillIndex * 50 : 0}ms`,
+                          }}
                         >
                           {skill}
                         </span>

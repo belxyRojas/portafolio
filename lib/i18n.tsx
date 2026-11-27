@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -19,27 +20,33 @@ type LanguageContextValue = {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
+  const [locale, setLocaleState] = useState<Locale>("es");
 
   useEffect(() => {
+    const chosen = window.localStorage.getItem("bk-locale-set");
     const stored = window.localStorage.getItem("bk-locale");
-    if (stored === "en" || stored === "es") {
+    if (chosen === "1" && (stored === "en" || stored === "es")) {
       setLocaleState(stored);
     }
   }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    window.localStorage.setItem("bk-locale", locale);
   }, [locale]);
+
+  const setLocale = useCallback((next: Locale) => {
+    window.localStorage.setItem("bk-locale", next);
+    window.localStorage.setItem("bk-locale-set", "1");
+    setLocaleState(next);
+  }, []);
 
   const value = useMemo(
     () => ({
       locale,
-      setLocale: setLocaleState,
+      setLocale,
       t: dictionary[locale],
     }),
-    [locale],
+    [locale, setLocale],
   );
 
   return (

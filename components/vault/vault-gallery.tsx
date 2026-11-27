@@ -23,23 +23,59 @@ type VaultGalleryProps = {
   items: VaultWorkItem[];
 };
 
-function jumpTo(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+function smoothstep(value: number) {
+  const t = Math.min(1, Math.max(0, value));
+  return t * t * (3 - 2 * t);
 }
 
 export function VaultGallery({ items }: VaultGalleryProps) {
   const { t, locale } = useI18n();
   const rootRef = useRef<HTMLDivElement>(null);
+  const scrollMap = useRef<{ start: number; step: number } | null>(null);
   const [active, setActive] = useState(0);
   const [progress, setProgress] = useState(0);
+
+  const jumpTo = (index: number) => {
+    const item = items[index];
+    if (!item) return;
+    const desktop =
+      window.matchMedia("(min-width: 1024px)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const map = scrollMap.current;
+    if (desktop && map) {
+      window.scrollTo({
+        top: map.start + index * map.step + map.step * 0.12,
+        behavior: "smooth",
+      });
+      return;
+    }
+    document.getElementById(`work-${item.id}`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
 
   useEffect(() => {
     const panels = items
       .map((item) => document.getElementById(`work-${item.id}`))
       .filter((el): el is HTMLElement => Boolean(el));
 
+    const pinned = () =>
+      window.matchMedia("(min-width: 1024px)").matches &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add("is-shown");
+        });
+      },
+      { threshold: 0.18 },
+    );
+
     const observer = new IntersectionObserver(
       (entries) => {
+        if (pinned()) return;
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
@@ -50,8 +86,14 @@ export function VaultGallery({ items }: VaultGalleryProps) {
       { rootMargin: "-35% 0px -40% 0px", threshold: [0.15, 0.35, 0.6] },
     );
 
-    panels.forEach((panel) => observer.observe(panel));
-    return () => observer.disconnect();
+    panels.forEach((panel) => {
+      reveal.observe(panel);
+      observer.observe(panel);
+    });
+    return () => {
+      reveal.disconnect();
+      observer.disconnect();
+    };
   }, [items]);
 
   useEffect(() => {
@@ -82,50 +124,69 @@ export function VaultGallery({ items }: VaultGalleryProps) {
       const ctx = gsap.context(() => {
         if (reduced) return;
 
-        const panels = gsap.utils.toArray<HTMLElement>("[data-vault-panel]");
-        panels.forEach((panel, index) => {
-          const poster = panel.querySelector("[data-poster]");
-          const copy = panel.querySelector("[data-copy]");
+        const mm = gsap.matchMedia();
+        mm.add("(min-width: 1024px)", () => {
+          const pin = rootRef.current?.querySelector<HTMLElement>("[data-vault-pin]");
+          const panels = gsap.utils.toArray<HTMLElement>("[data-vault-panel]");
+          if (!pin || panels.length === 0) return;
 
-          gsap.fromTo(
-            poster,
-            { clipPath: "inset(6% 6% 6% 6% round 2.5rem)", scale: 1.025 },
-            {
-              clipPath: "inset(0% 0% 0% 0% round 2.5rem)",
-              scale: 1,
-              ease: "none",
-              scrollTrigger: {
-                trigger: panel,
-                start: "top 85%",
-                end: "top 32%",
-                scrub: 1.35,
-              },
+          const total = panels.length;
+          const step = () => Math.round(window.innerHeight * 0.92);
+          const hold = () => Math.round(window.innerHeight * 0.4);
+
+          let shown = -1;
+          const paint = (progressValue: number) => {
+            const distance = (total - 1) * step() + hold();
+            const cursor = (progressValue * distance) / step();
+            const index = Math.min(total - 1, Math.max(0, Math.floor(cursor)));
+            const local = cursor - index;
+            const blend = index < total - 1 ? smoothstep((local - 0.46) / 0.54) : 0;
+
+            panels.forEach((panel, panelIndex) => {
+              let opacity = 0;
+              let y = 42;
+              let scale = 0.97;
+              if (panelIndex === index) {
+                opacity = 1 - blend;
+                y = -34 * blend;
+                scale = 1 - 0.02 * blend;
+              } else if (panelIndex === index + 1) {
+                opacity = blend;
+                y = 42 * (1 - blend);
+                scale = 0.97 + 0.03 * blend;
+              }
+              gsap.set(panel, {
+                opacity,
+                y,
+                scale,
+                pointerEvents: opacity > 0.45 ? "auto" : "none",
+              });
+            });
+            if (index !== shown) {
+              shown = index;
+              setActive(index);
+            }
+          };
+
+          const trigger = ScrollTrigger.create({
+            trigger: pin,
+            start: "top 4rem",
+            end: () => `+=${(total - 1) * step() + hold()}`,
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onRefresh(self) {
+              scrollMap.current = { start: self.start, step: step() };
+              paint(self.progress);
             },
-          );
-
-          gsap.from(copy, {
-            y: 18,
-            duration: 1.15,
-            ease: "power1.out",
-            scrollTrigger: {
-              trigger: panel,
-              start: "top 78%",
+            onUpdate(self) {
+              paint(self.progress);
             },
           });
 
-          if (index === panels.length - 1) return;
-
-          gsap.to(panel, {
-            scale: 0.975,
-            opacity: 0.82,
-            ease: "none",
-            scrollTrigger: {
-              trigger: panel,
-              start: "top top",
-              end: "bottom top",
-              scrub: 1.2,
-            },
-          });
+          scrollMap.current = { start: trigger.start, step: step() };
+          paint(trigger.progress);
         });
       }, rootRef);
 
@@ -180,8 +241,8 @@ export function VaultGallery({ items }: VaultGalleryProps) {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => jumpTo(`work-${item.id}`)}
-                    className="group vault-index-card overflow-hidden rounded-2xl border border-line text-left transition duration-500 hover:border-lime/40"
+                    onClick={() => jumpTo(index)}
+                    className="group vault-index-card overflow-hidden border border-line text-left transition duration-500 hover:border-lime/40"
                   >
                     <span
                       className="block h-1.5 w-full"
@@ -218,7 +279,7 @@ export function VaultGallery({ items }: VaultGalleryProps) {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => jumpTo(`work-${item.id}`)}
+                onClick={() => jumpTo(index)}
                 className="group flex items-center gap-2"
                 aria-label={item.title}
               >
@@ -241,13 +302,13 @@ export function VaultGallery({ items }: VaultGalleryProps) {
           </nav>
         </aside>
 
-        <div className="relative">
+        <div data-vault-pin className="vault-pin relative">
           {items.map((item, index) => (
             <section
               key={item.id}
               id={`work-${item.id}`}
               data-vault-panel
-              className="relative flex min-h-0 origin-top items-center bg-bg px-5 py-16 sm:px-6 lg:sticky lg:top-0 lg:min-h-dvh lg:px-8 lg:py-24"
+              className="vault-panel relative scroll-mt-24 bg-bg px-5 py-14 sm:px-6 lg:px-8"
               style={{ zIndex: index + 1 }}
             >
               <article className="mx-auto grid w-full max-w-6xl gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
@@ -256,7 +317,7 @@ export function VaultGallery({ items }: VaultGalleryProps) {
                   target="_blank"
                   rel="noreferrer"
                   data-poster
-                  className="group relative isolate overflow-hidden rounded-[1.75rem] border border-white/10 shadow-[0_30px_80px_-32px_rgba(0,0,0,0.55)] sm:rounded-[2.5rem]"
+                  className="group relative isolate block w-full overflow-hidden border border-white/20 shadow-[0_30px_80px_-32px_rgba(0,0,0,0.55)]"
                   style={{ background: item.wash, color: item.ink }}
                 >
                   <div className="vault-poster-grid pointer-events-none absolute inset-0 opacity-30" />
@@ -274,7 +335,7 @@ export function VaultGallery({ items }: VaultGalleryProps) {
                   >
                     {String(index + 1).padStart(2, "0")}
                   </p>
-                  <div className="relative flex aspect-[16/11] flex-col justify-between p-5 sm:p-10">
+                  <div className="relative flex h-[min(68svh,420px)] flex-col justify-between p-5 sm:h-[min(62svh,520px)] sm:p-10">
                     <div className="flex items-center justify-between gap-3">
                       <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/10 px-3 py-1 font-mono text-[10px] tracking-[0.14em]">
                         <span className="flex gap-1" aria-hidden>

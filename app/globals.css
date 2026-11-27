@@ -219,3 +219,38 @@ body::before {
 .vault-index-card {
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
 }
+
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .vault-panel {
+    opacity: 0;
+    transform: translateY(32px);
+    transition:
+      opacity 0.7s ease,
+      transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .vault-panel.is-shown {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .vault-pin {
+    height: calc(100svh - 4rem);
+  }
+
+  .vault-panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+  }
+
+  .vault-panel:not(:first-of-type) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}

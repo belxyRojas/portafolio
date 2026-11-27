@@ -35,9 +35,6 @@ export function Projects() {
                         {t.projects.featured}
                       </span>
                     ) : null}
-                    <span className="font-mono text-[11px] text-muted">
-                      {project.year}
-                    </span>
                   </div>
                   <h3 className="mt-4 flex items-center gap-2 text-xl text-ink">
                     {project.title}

@@ -103,8 +103,10 @@ function buildRings(count: number, width: number, height: number): Ring[] {
     const n1 = noise2(i * 0.012, i * 0.009);
     const n2 = noise2(i * 0.006, i * 0.0045 + 8.2);
     const [r, g, b] = mixColor(i / Math.max(1, count - 1));
+    const gutter = Math.min(88, width * 0.16);
+    const span = width * 0.34;
     rings.push({
-      x: width * 0.28 + n2 * width * 0.38,
+      x: gutter + (0.55 + n2 * 0.45) * span,
       y: i * step,
       rx: 16 + (0.6 + n1) * 18,
       ry: 12 + (0.6 + n2) * 14,
@@ -141,6 +143,7 @@ export function ScrollRibbon() {
     let progress = 0;
     let frame = 0;
     let dirty = true;
+    let arrivedAt = 0;
 
     const resize = () => {
       const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -157,8 +160,22 @@ export function ScrollRibbon() {
     };
 
     const measure = () => {
+      const top = track.getBoundingClientRect().top;
+      const inView = top < window.innerHeight * 0.62;
+      if (!inView) {
+        arrivedAt = 0;
+        if (progress !== 0) {
+          progress = 0;
+          dirty = true;
+        }
+        return;
+      }
+
+      if (!arrivedAt) arrivedAt = performance.now();
       const total = Math.max(1, track.offsetHeight - window.innerHeight);
-      const next = clamp(-track.getBoundingClientRect().top / total);
+      const scrolled = clamp(-top / total);
+      const dwell = reduced ? 1 : clamp((performance.now() - arrivedAt - 900) / 1000);
+      const next = reduced ? scrolled : Math.min(1, scrolled * 0.82 + dwell * 0.2);
       if (Math.abs(next - progress) > 0.001) {
         progress = next;
         dirty = true;
@@ -171,7 +188,7 @@ export function ScrollRibbon() {
       ctx.clearRect(0, 0, width, height);
 
       const dark = document.documentElement.classList.contains("dark");
-      const reveal = reduced ? 0.72 : 0.42 + progress * 0.58;
+      const reveal = reduced ? 0.72 : progress;
       const travel = Math.max(0, (rings.at(-1)?.y ?? 0) - height * 0.4);
       const shift = (reduced ? 0.2 : progress) * travel * 0.82;
       const baseAlpha = dark ? 0.72 : 0.5;
@@ -179,13 +196,14 @@ export function ScrollRibbon() {
       for (let i = 0; i < rings.length; i += 1) {
         const ring = rings[i];
         const t = i / Math.max(1, rings.length - 1);
-        const appear = smoothstep(t - 0.1, t + 0.02, reveal);
+        const appear = smoothstep(t, t + 0.07, reveal);
         if (appear < 0.02) continue;
 
         const y = ring.y - shift + height * 0.06;
         if (y < -90 || y > height + 90) continue;
 
-        const edgeX = smoothstep(width * 0.98, width * 0.55, ring.x);
+        const edgeX =
+          smoothstep(8, 56, ring.x) * smoothstep(width * 0.96, width * 0.68, ring.x);
         const edgeY = smoothstep(-10, 48, y) * smoothstep(height + 10, height - 56, y);
         const alpha = appear * edgeX * edgeY * baseAlpha;
         if (alpha < 0.02) continue;
@@ -236,7 +254,7 @@ export function ScrollRibbon() {
     <div
       ref={trackRef}
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 left-0 z-0 hidden w-[min(52vw,620px)] md:block"
+      className="pointer-events-none absolute inset-y-0 left-0 z-0 hidden w-[min(42vw,560px)] md:block min-[1440px]:w-[480px]"
     >
       <div className="sticky top-0 h-dvh">
         <canvas

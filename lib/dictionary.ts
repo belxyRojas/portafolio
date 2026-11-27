@@ -14,8 +14,12 @@ export const dictionary = {
     },
     hero: {
       kicker: "Systems Engineer · Full-Stack",
-      line1: "Intertwined",
-      line2: "Systems",
+      headlines: {
+        frontend: { line1: "Coherent", line2: "Interfaces" },
+        backend: { line1: "Steady", line2: "Services" },
+        infra: { line1: "Routine", line2: "Delivery" },
+        security: { line1: "Trusted", line2: "Systems" },
+      },
       body: "I design and ship platforms where frontend, backend, infrastructure, and security are one connected system—fast, scalable, and built to last.",
       ctaPrimary: "View my work",
       ctaSecondary: "Get in touch",
@@ -112,7 +116,6 @@ export const dictionary = {
           id: "otr",
           title: "Off-the-Record",
           role: "Senior Systems Engineer",
-          year: "2017 — Present",
           href: "https://isofftherecord.com/",
           description:
             "Engineering lead for a Miami studio shipping digital products to clients. Delivered 15+ enterprise web platforms across retail, fintech, and SaaS: architecture, implementation, CI/CD, and a team of three.",
@@ -133,7 +136,6 @@ export const dictionary = {
           id: "fintech",
           title: "Investment & capital-markets platforms",
           role: "Full-stack engineer",
-          year: "2016 — Present",
           href: null,
           description:
             "Secure interfaces and backend flows for investment, trading-adjacent, and data-management products. Architecture and security practices applied in capital-markets contexts—without treating the exchange as a single public brand.",
@@ -150,7 +152,6 @@ export const dictionary = {
           id: "retail",
           title: "Retail & commerce platforms",
           role: "Full-stack engineer",
-          year: "2017 — Present",
           href: null,
           description:
             "Enterprise storefronts and operations tools for retail clients: catalog, checkout-adjacent flows, and internal data surfaces. Built as modular systems that can scale without rewriting the core.",
@@ -160,7 +161,6 @@ export const dictionary = {
           id: "saas",
           title: "SaaS enterprise systems",
           role: "Senior Systems Engineer",
-          year: "2017 — Present",
           href: null,
           description:
             "Multi-tenant style product surfaces for SaaS clients: authentication boundaries, API integrations, and delivery pipelines. Emphasis on code review, automated tests, and architectures that stay maintainable after launch.",
@@ -288,8 +288,12 @@ export const dictionary = {
     },
     hero: {
       kicker: "Ingeniera de Sistemas · Full-Stack",
-      line1: "Sistemas",
-      line2: "entrelazados",
+      headlines: {
+        frontend: { line1: "Interfaces", line2: "coherentes" },
+        backend: { line1: "Servicios", line2: "firmes" },
+        infra: { line1: "Entrega", line2: "rutinaria" },
+        security: { line1: "Sistemas", line2: "confiables" },
+      },
       body: "Diseño y entrego plataformas donde frontend, backend, infraestructura y seguridad son un solo sistema: rápido, escalable y construido para durar.",
       ctaPrimary: "Ver trabajo",
       ctaSecondary: "Hablemos",
@@ -313,7 +317,7 @@ export const dictionary = {
     },
     about: {
       kicker: "Sobre mí",
-      title: "Ingeniería de calidad para productos que no se pueden romper.",
+      title: "Ingeniera de Sistemas | Desarrolladora Full-Stack | Ciberseguridad",
       body: "Ingeniera de Sistemas con Maestría en Informática con énfasis en ciberseguridad y más de 8 años de entrega full-stack. Analizo, diseño e implemento plataformas digitales escalables y seguras para clientes de finanzas, comercio y equipos enterprise.",
       body2:
         "Trabajo con Next.js, React, Node.js, Python, Java, C# / .NET y capas de datos SQL/NoSQL. Integro APIs de IA (OpenAI, Anthropic) y pipelines de automatización (Make, Zapier, Supabase) cuando reducen fricción operativa.",
@@ -373,12 +377,12 @@ export const dictionary = {
       kicker: "Proyectos",
       title: "Trabajo seleccionado — producto en vivo y sistemas de clientes.",
       live: "En vivo",
-      caseStudy: "Case study",
+      caseStudy: "Caso práctico",
       featured: "Destacado",
       vaultTeaser: {
         kicker: "Clientes",
         title: "Trabajo de clientes en vivo.",
-        body: "Sitios de producto entregados con Off-the-Record. Ábrelos desde el archivo.",
+        body: "Sitios de producto entregados con Off-the-Record.",
         cta: "Ver el trabajo",
       },
       items: [
@@ -386,7 +390,6 @@ export const dictionary = {
           id: "otr",
           title: "Off-the-Record",
           role: "Senior Systems Engineer",
-          year: "2017 — Actualidad",
           href: "https://isofftherecord.com/",
           description:
             "Liderazgo de ingeniería en un estudio de Miami que entrega productos digitales a clientes. 15+ plataformas web enterprise en retail, fintech y SaaS: arquitectura, implementación, CI/CD y un equipo de tres personas.",
@@ -407,7 +410,6 @@ export const dictionary = {
           id: "fintech",
           title: "Plataformas de inversión y mercado de capitales",
           role: "Ingeniera full-stack",
-          year: "2016 — Actualidad",
           href: null,
           description:
             "Interfaces y flujos backend seguros para productos de inversión, entornos cercanos a trading y gestión de datos. Prácticas de arquitectura y seguridad en contextos bursátiles, sin tratar la plaza como una marca pública única.",
@@ -424,7 +426,6 @@ export const dictionary = {
           id: "retail",
           title: "Plataformas retail y commerce",
           role: "Ingeniera full-stack",
-          year: "2017 — Actualidad",
           href: null,
           description:
             "Vitrinas enterprise y herramientas de operación para clientes retail: catálogo, flujos de compra y superficies internas de datos. Sistemas modulares que escalan sin reescribir el núcleo.",
@@ -434,7 +435,6 @@ export const dictionary = {
           id: "saas",
           title: "Sistemas SaaS enterprise",
           role: "Senior Systems Engineer",
-          year: "2017 — Actualidad",
           href: null,
           description:
             "Superficies de producto para clientes SaaS: límites de autenticación, integraciones API y pipelines de entrega. Énfasis en code review, pruebas automatizadas y arquitecturas que se mantienen después del lanzamiento.",
