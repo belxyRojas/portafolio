@@ -183,11 +183,11 @@ function HeroSlider({ reduced }: { reduced: boolean }) {
                 {String(layerIndex + 1).padStart(2, "0")} — {t.hero.layers[layer]}
               </p>
               <p className="max-w-md text-base leading-7 text-muted">{t.hero.layerStories[layer]}</p>
-              <div className="mt-4 flex min-h-16 flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap content-start items-start gap-2">
                 {layerSkills[layer].map((skill) => (
                   <span
                     key={skill}
-                    className="rounded-full border border-line bg-bg-elevated/70 px-2.5 py-1 font-mono text-[10px] text-muted"
+                    className="inline-flex h-fit items-center self-start rounded-full border border-line bg-bg-elevated/70 px-2.5 py-1 font-mono text-[10px] leading-none text-muted"
                   >
                     {skill}
                   </span>
@@ -490,7 +490,7 @@ export function Hero() {
                       {layerSkills[layer].map((skill, skillIndex) => (
                         <span
                           key={skill}
-                          className="rounded-full border border-line bg-bg-elevated/70 px-2.5 py-1 font-mono text-[10px] text-muted"
+                          className="inline-flex h-fit items-center self-start rounded-full border border-line bg-bg-elevated/70 px-2.5 py-1 font-mono text-[10px] leading-none text-muted"
                           style={{
                             opacity: visible ? 1 : 0,
                             transform:
