@@ -336,19 +336,14 @@ export function VaultGallery({ items }: VaultGalleryProps) {
                     {String(index + 1).padStart(2, "0")}
                   </p>
                   <div className="relative flex h-[min(68svh,420px)] flex-col justify-between p-5 sm:h-[min(62svh,520px)] sm:p-10">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/10 px-3 py-1 font-mono text-[10px] tracking-[0.14em]">
-                        <span className="flex gap-1" aria-hidden>
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#ff5f57]" />
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#febc2e]" />
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#28c840]" />
-                        </span>
-                        {item.host}
+                    <span className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-white/15 bg-black/10 px-3 py-1 font-mono text-[10px] tracking-[0.14em]">
+                      <span className="flex gap-1" aria-hidden>
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#ff5f57]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#febc2e]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#28c840]" />
                       </span>
-                      <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[10px] uppercase tracking-wider">
-                        {t.projects.live}
-                      </span>
-                    </div>
+                      {item.host}
+                    </span>
                     <p
                       className="display text-[clamp(2rem,5.2vw,4.4rem)] leading-[0.9] font-semibold tracking-tight"
                       style={{ color: item.accent }}
@@ -374,6 +369,11 @@ export function VaultGallery({ items }: VaultGalleryProps) {
                   <h2 className="display mt-3 text-[1.7rem] font-semibold tracking-tight text-ink sm:text-4xl">
                     {item.title}
                   </h2>
+                  <p className="mt-3">
+                    <span className="inline-flex rounded-full border border-line bg-bg-elevated/70 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-lime-text">
+                      {t.projects.live}
+                    </span>
+                  </p>
                   <p className="mt-5 max-w-md text-sm leading-7 text-muted">
                     {item.blurb[locale]}
                   </p>
