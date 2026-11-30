@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { ArrowRight, Mouse } from "lucide-react";
@@ -29,6 +29,192 @@ function layerMotion(offset: number, reduced: boolean) {
         ? "transform 720ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms linear"
         : "none",
   };
+}
+
+function HeroActions() {
+  const { t } = useI18n();
+
+  return (
+    <div className="mt-8 flex max-w-xl flex-col items-stretch gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+      <a
+        href="#projects"
+        className="inline-flex items-center justify-center gap-2 rounded-full bg-lime px-5 py-3 text-sm font-semibold text-[#141714] transition hover:brightness-110"
+      >
+        {t.hero.ctaPrimary}
+        <ArrowRight className="h-4 w-4" />
+      </a>
+      <a
+        href="#contact"
+        className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-bg-elevated/80 px-5 py-3 text-sm font-medium text-ink transition hover:border-violet/60 hover:text-violet"
+      >
+        {t.hero.ctaSecondary}
+        <ArrowRight className="h-4 w-4" />
+      </a>
+    </div>
+  );
+}
+
+function HeroSlider({ reduced }: { reduced: boolean }) {
+  const { t, locale } = useI18n();
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const [width, setWidth] = useState(0);
+  const [drag, setDrag] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef(0);
+  const gesture = useRef({ x: 0, y: 0, axis: null as "x" | "y" | null, active: false });
+  const paused = useRef(false);
+  const count = systemLayers.length;
+
+  const setDragPx = (value: number) => {
+    dragRef.current = value;
+    setDrag(value);
+  };
+
+  const go = (next: number) => {
+    setIndex(((next % count) + count) % count);
+  };
+
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (reduced) return;
+    const id = window.setInterval(() => {
+      if (paused.current || document.hidden) return;
+      setIndex((current) => (current + 1) % count);
+    }, 4200);
+    return () => window.clearInterval(id);
+  }, [count, reduced]);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    gesture.current = { x: event.clientX, y: event.clientY, axis: null, active: true };
+    paused.current = true;
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!gesture.current.active) return;
+    const dx = event.clientX - gesture.current.x;
+    const dy = event.clientY - gesture.current.y;
+    if (!gesture.current.axis) {
+      if (Math.hypot(dx, dy) < 8) return;
+      gesture.current.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (gesture.current.axis === "x") {
+        setDragging(true);
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          /* Pointer capture needs a real pointer; the swipe still follows the move. */
+        }
+      }
+    }
+    if (gesture.current.axis !== "x") return;
+    setDragPx(dx);
+  };
+
+  const endGesture = () => {
+    if (!gesture.current.active) return;
+    const dx = dragRef.current;
+    gesture.current.active = false;
+    gesture.current.axis = null;
+    paused.current = false;
+    setDragging(false);
+    if (dx <= -48) go(index + 1);
+    else if (dx >= 48) go(index - 1);
+    setDragPx(0);
+  };
+
+  return (
+    <div
+      className="max-w-xl"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={locale === "es" ? "Capas del sistema" : "System layers"}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowRight") go(index + 1);
+        if (event.key === "ArrowLeft") go(index - 1);
+      }}
+    >
+      <h1 className="sr-only">
+        {t.hero.headlines[systemLayers[index]].line1} {t.hero.headlines[systemLayers[index]].line2}
+      </h1>
+      <div
+        ref={scrollerRef}
+        className="cursor-grab touch-pan-y select-none overflow-hidden active:cursor-grabbing"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endGesture}
+        onPointerCancel={endGesture}
+      >
+        <div
+          className="flex w-max will-change-transform"
+          style={{
+            transform: `translate3d(${-index * width + drag}px, 0, 0)`,
+            transition: dragging || reduced ? "none" : "transform 560ms cubic-bezier(0.16, 1, 0.3, 1)",
+          }}
+        >
+          {systemLayers.map((layer, layerIndex) => (
+            <div
+              key={layer}
+              className="shrink-0"
+              style={{ width: width || "100%" }}
+              aria-hidden={layerIndex !== index}
+            >
+              <p
+                className={cn(
+                  "display max-w-[12ch] font-semibold tracking-tight text-ink text-[clamp(2.35rem,9vw,4.75rem)]",
+                  locale === "es" ? "leading-[1.08]" : "leading-[0.96]",
+                )}
+              >
+                {t.hero.headlines[layer].line1}
+                <span className="mt-1 block max-w-full bg-gradient-to-r from-lime via-violet to-pop bg-clip-text pr-[0.12em] pb-[0.08em] text-transparent">
+                  {t.hero.headlines[layer].line2}
+                </span>
+              </p>
+              <p className="kicker mt-6 mb-3">
+                {String(layerIndex + 1).padStart(2, "0")} — {t.hero.layers[layer]}
+              </p>
+              <p className="max-w-md text-base leading-7 text-muted">{t.hero.layerStories[layer]}</p>
+              <div className="mt-4 flex min-h-16 flex-wrap gap-2">
+                {layerSkills[layer].map((skill) => (
+                  <span
+                    key={skill}
+                    className="rounded-full border border-line bg-bg-elevated/70 px-2.5 py-1 font-mono text-[10px] text-muted"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 flex items-center gap-2">
+        {systemLayers.map((layer, layerIndex) => (
+          <button
+            key={layer}
+            type="button"
+            aria-label={t.hero.layers[layer]}
+            aria-current={layerIndex === index ? "true" : undefined}
+            onClick={() => go(layerIndex)}
+            className={cn(
+              "h-1.5 cursor-pointer rounded-full transition-all duration-300",
+              layerIndex === index ? "w-6 bg-lime" : "w-1.5 bg-muted/40",
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function scrollHeroToLayer(index: number) {
@@ -220,10 +406,10 @@ export function Hero() {
     <section
       id="home"
       ref={pinRef}
-      className="relative h-[240svh] bg-bg md:h-[320svh] lg:h-[var(--hero-scroll)]"
+      className="relative bg-bg lg:h-[var(--hero-scroll)]"
       style={{ ["--hero-scroll" as string]: `${HERO_SCROLL_VH}vh` }}
     >
-      <div className="sticky top-0 h-dvh overflow-hidden grain-panel">
+      <div className="relative min-h-dvh overflow-hidden grain-panel lg:sticky lg:top-0 lg:h-dvh">
         <div
           ref={canvasShiftRef}
           className="pointer-events-none absolute inset-y-0 right-[-4%] z-0 hidden w-[62%] origin-center will-change-transform lg:block"
@@ -237,8 +423,17 @@ export function Hero() {
           <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-bg to-transparent" />
         </div>
 
-        <div className="relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col justify-center px-5 pb-20 pt-24 sm:px-6 sm:pb-16 sm:pt-28 lg:px-8">
-          <div ref={copyRef} className="will-change-transform">
+        <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl flex-col justify-center px-5 pb-20 pt-24 sm:px-6 sm:pb-16 sm:pt-28 lg:h-full lg:px-8">
+          <div className="lg:hidden">
+            <p className="mb-5 flex max-w-[18rem] items-center gap-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted sm:mb-6 sm:max-w-none sm:text-[11px] sm:tracking-[0.28em]">
+              <span className="h-px w-6 shrink-0 bg-gradient-to-r from-violet to-pop sm:w-8" />
+              {t.hero.kicker}
+            </p>
+            <HeroSlider reduced={reduced} />
+            <HeroActions />
+          </div>
+
+          <div ref={copyRef} className="hidden will-change-transform lg:block">
             <p className="mb-5 flex max-w-[18rem] items-center gap-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted sm:mb-6 sm:max-w-none sm:text-[11px] sm:tracking-[0.28em]">
               <span className="h-px w-6 shrink-0 bg-gradient-to-r from-violet to-pop sm:w-8" />
               {t.hero.kicker}
@@ -314,25 +509,10 @@ export function Hero() {
               })}
             </div>
 
-            <div className="mt-8 flex max-w-xl flex-col items-stretch gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-              <a
-                href="#projects"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-lime px-5 py-3 text-sm font-semibold text-[#141714] transition hover:brightness-110"
-              >
-                {t.hero.ctaPrimary}
-                <ArrowRight className="h-4 w-4" />
-              </a>
-              <a
-                href="#contact"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-bg-elevated/80 px-5 py-3 text-sm font-medium text-ink transition hover:border-violet/60 hover:text-violet"
-              >
-                {t.hero.ctaSecondary}
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </div>
+            <HeroActions />
           </div>
 
-          <div className="absolute bottom-6 left-5 flex max-w-[70%] items-center gap-3 text-[10px] uppercase tracking-[0.18em] text-muted sm:bottom-8 sm:left-6 sm:max-w-none sm:text-xs sm:tracking-[0.22em] lg:left-8">
+          <div className="absolute bottom-6 left-5 hidden max-w-[70%] items-center gap-3 text-[10px] uppercase tracking-[0.18em] text-muted sm:bottom-8 sm:left-6 sm:max-w-none sm:text-xs sm:tracking-[0.22em] lg:left-8 lg:flex">
             <Mouse className="h-4 w-4" />
             {t.hero.scroll}
           </div>
